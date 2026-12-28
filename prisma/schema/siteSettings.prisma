@@ -1,0 +1,22 @@
+model SiteSettings {
+  id               String   @id @default(uuid())
+  siteName         String
+  tagline          String
+  heroDescription  String
+  heroMediaUrl     String   @default("")
+  ownerName        String
+  ownerTitle       String
+  ownerCredentials String   @default("")
+  ownerBio         String
+  ownerSpecialties String[]
+  ownerPhotoUrl    String   @default("")
+  contactEmail     String
+  contactPhone     String   @default("")
+  address          String   @default("")
+  mapUrl           String   @default("")
+  visitingHours    String   @default("")
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@map("site_settings")
+}

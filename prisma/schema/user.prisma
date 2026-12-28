@@ -1,0 +1,22 @@
+model User {
+  id                 String     @id @default(uuid())
+  name               String
+  email              String     @unique
+  password           String
+  emailVerified      Boolean    @default(false)
+  role               Role       @default(USER)
+  status             UserStatus @default(ACTIVE)
+  needPasswordChange Boolean    @default(false)
+  imageUrl           String     @default("")
+  imagePublicId      String     @default("")
+  isDeleted          Boolean    @default(false)
+  deletedAt          DateTime?
+  createdAt          DateTime   @default(now())
+  updatedAt          DateTime   @updatedAt
+
+  posts         Post[]
+  comments      Comment[]
+  uploadedMedia Media[]
+
+  @@map("users")
+}

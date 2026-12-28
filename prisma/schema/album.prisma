@@ -1,0 +1,38 @@
+model Album {
+  id            String    @id @default(uuid())
+  title         String
+  slug          String    @unique
+  description   String    @default("")
+  coverUrl      String    @default("")
+  coverPublicId String    @default("")
+  isPublished   Boolean   @default(true)
+  displayOrder  Int       @default(0)
+  isDeleted     Boolean   @default(false)
+  deletedAt     DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  media Media[]
+
+  @@map("albums")
+}
+
+model Media {
+  id         String    @id @default(uuid())
+  url        String
+  publicId   String    @unique
+  type       MediaType
+  caption    String    @default("")
+  mimeType   String
+  sizeBytes  Int
+  hasConsent Boolean   @default(false)
+  albumId    String?
+  uploaderId String
+  createdAt  DateTime  @default(now())
+
+  album    Album? @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  uploader User   @relation(fields: [uploaderId], references: [id], onDelete: Cascade)
+
+  @@index([albumId])
+  @@map("media")
+}

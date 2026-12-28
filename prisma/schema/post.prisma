@@ -1,0 +1,43 @@
+model Post {
+  id            String     @id @default(uuid())
+  title         String
+  slug          String     @unique
+  excerpt       String     @default("")
+  content       String
+  status        PostStatus @default(DRAFT)
+  coverImageUrl String     @default("")
+  coverPublicId String     @default("")
+  tags          String[]
+  publishedAt   DateTime?
+  authorId      String
+  isDeleted     Boolean    @default(false)
+  deletedAt     DateTime?
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+
+  author   User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  comments Comment[]
+
+  @@index([status, publishedAt])
+  @@map("posts")
+}
+
+model Comment {
+  id        String    @id @default(uuid())
+  body      String
+  postId    String
+  authorId  String
+  parentId  String?
+  isDeleted Boolean   @default(false)
+  deletedAt DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  post    Post      @relation(fields: [postId], references: [id], onDelete: Cascade)
+  author  User      @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  parent  Comment?  @relation("CommentReplies", fields: [parentId], references: [id], onDelete: SetNull)
+  replies Comment[] @relation("CommentReplies")
+
+  @@index([postId])
+  @@map("comments")
+}

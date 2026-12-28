@@ -1,0 +1,47 @@
+model Testimonial {
+  id            String   @id @default(uuid())
+  parentName    String
+  relationLabel String
+  quote         String
+  programTag    String   @default("")
+  isPublished   Boolean  @default(false)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@map("testimonials")
+}
+
+model Inquiry {
+  id          String        @id @default(uuid())
+  parentName  String
+  email       String
+  phone       String
+  childAge    String        @default("")
+  programId   String?
+  inquiryType InquiryType   @default(VISIT)
+  message     String
+  status      InquiryStatus @default(NEW)
+  staffNotes  String        @default("")
+  createdAt   DateTime      @default(now())
+  updatedAt   DateTime      @updatedAt
+
+  program Program? @relation(fields: [programId], references: [id], onDelete: SetNull)
+
+  @@index([status, createdAt])
+  @@map("inquiries")
+}
+
+model KnowledgeChunk {
+  id         String                      @id @default(uuid())
+  title      String
+  content    String
+  sourceType KnowledgeSourceType         @default(FAQ)
+  sourceId   String?
+  embedding  Unsupported("vector(384)")?
+  isActive   Boolean                     @default(true)
+  createdAt  DateTime                    @default(now())
+  updatedAt  DateTime                    @updatedAt
+
+  @@index([sourceType, isActive])
+  @@map("knowledge_chunks")
+}

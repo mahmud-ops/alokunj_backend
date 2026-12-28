@@ -1,0 +1,48 @@
+enum Role {
+  ADMIN
+  STAFF
+  USER
+}
+
+enum UserStatus {
+  ACTIVE
+  BLOCKED
+  DELETED
+}
+
+enum ProgramCategory {
+  SCHOOL
+  THERAPY
+}
+
+enum MediaType {
+  IMAGE
+  VIDEO
+}
+
+enum PostStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum InquiryType {
+  VISIT
+  ASSESSMENT
+  ADMISSION
+  GENERAL
+}
+
+enum InquiryStatus {
+  NEW
+  CONTACTED
+  VISIT_SCHEDULED
+  CLOSED
+}
+
+enum KnowledgeSourceType {
+  FAQ
+  PROGRAM
+  SITE
+  CUSTOM
+}
