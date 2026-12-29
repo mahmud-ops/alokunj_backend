@@ -13,6 +13,7 @@ const getEmbedder = () => {
 		embedderPromise = pipeline(
 			"feature-extraction",
 			"Xenova/all-MiniLM-L6-v2",
+			{ dtype: "q8" },
 		) as unknown as Promise<FeatureExtractor>;
 	}
 	return embedderPromise;
@@ -43,6 +44,46 @@ export const generateChatReply = async (
 		.map((c, idx) => `[${idx + 1}] ${c.title}: ${c.content}`)
 		.join("\n\n");
 
+	const systemInstruction =
+		"You are a warm, helpful assistant for AloKunj, a special education school and therapy center. Answer parents' questions using ONLY the provided center context. Never give medical diagnoses or clinical advice—encourage parents to book a center visit or assessment for personalized guidance. If the context does not contain the answer, say so politely.";
+	const userPrompt = `Context:\n${contextText || "No matching context found."}\n\nQuestion: ${question}`;
+
+	// Support Gemini Interactions API (https://generativelanguage.googleapis.com)
+	if (config.llm_base_url.includes("generativelanguage.googleapis.com")) {
+		const response = await fetch(
+			`${config.llm_base_url}/v1beta/interactions`,
+			{
+				method: "POST",
+				headers: {
+					"Content-Type": "application/json",
+					"x-goog-api-key": config.llm_api_key,
+				},
+				body: JSON.stringify({
+					model: config.llm_model,
+					input: `${systemInstruction}\n\n${userPrompt}`,
+				}),
+			},
+		);
+
+		if (!response.ok) {
+			throw new Error(`Gemini Interactions request failed with status ${response.status}`);
+		}
+
+		const data = (await response.json()) as {
+			steps?: Array<{
+				type?: string;
+				content?: Array<{ text?: string }>;
+			}>;
+		};
+
+		const modelOutput = data.steps?.find((s) => s.type === "model_output");
+		return (
+			modelOutput?.content?.[0]?.text ||
+			"Please reach out via our Contact page to book a visit."
+		);
+	}
+
+	// Fallback: OpenAI-compatible /chat/completions (Groq, OpenRouter, etc.)
 	const response = await fetch(`${config.llm_base_url}/chat/completions`, {
 		method: "POST",
 		headers: {
@@ -54,15 +95,8 @@ export const generateChatReply = async (
 			temperature: 0.3,
 			max_tokens: 350,
 			messages: [
-				{
-					role: "system",
-					content:
-						"You are a warm, helpful assistant for AloKunj, a special education school and therapy center. Answer parents' questions using ONLY the provided center context. Never give medical diagnoses or clinical advice—encourage parents to book a center visit or assessment for personalized guidance. If the context does not contain the answer, say so politely.",
-				},
-				{
-					role: "user",
-					content: `Context:\n${contextText || "No matching context found."}\n\nQuestion: ${question}`,
-				},
+				{ role: "system", content: systemInstruction },
+				{ role: "user", content: userPrompt },
 			],
 		}),
 	});
