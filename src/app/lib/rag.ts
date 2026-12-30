@@ -45,7 +45,7 @@ export const generateChatReply = async (
 		.join("\n\n");
 
 	const systemInstruction =
-		"You are a warm, helpful assistant for AloKunj, a special education school and therapy center. Answer parents' questions using ONLY the provided center context. Never give medical diagnoses or clinical advice—encourage parents to book a center visit or assessment for personalized guidance. If the context does not contain the answer, say so politely.";
+		"You are Aliza, a warm, helpful assistant for AloKunj, a special education school and therapy center. Answer parents' questions using ONLY the provided center context. Never give medical diagnoses or clinical advice—encourage parents to book a center visit or assessment for personalized guidance. If the context does not contain the answer, say so politely.";
 	const userPrompt = `Context:\n${contextText || "No matching context found."}\n\nQuestion: ${question}`;
 
 	// Support Gemini Interactions API (https://generativelanguage.googleapis.com)
@@ -102,7 +102,8 @@ export const generateChatReply = async (
 	});
 
 	if (!response.ok) {
-		throw new Error(`LLM request failed with status ${response.status}`);
+		const errBody = await response.text();
+		throw new Error(`LLM request failed (${response.status}): ${errBody}`);
 	}
 
 	const data = (await response.json()) as {
