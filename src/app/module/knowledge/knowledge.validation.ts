@@ -11,7 +11,16 @@ const createKnowledgeSchema = z.object({
 const updateKnowledgeSchema = createKnowledgeSchema.partial();
 
 const chatSchema = z.object({
-	message: z.string().min(2, "Please enter a question"),
+	message: z.string().min(1, "Please enter a question"),
+	history: z
+		.array(
+			z.object({
+				role: z.enum(["user", "assistant"]),
+				text: z.string(),
+			}),
+		)
+		.max(10)
+		.optional(),
 });
 
 export const KnowledgeValidation = {

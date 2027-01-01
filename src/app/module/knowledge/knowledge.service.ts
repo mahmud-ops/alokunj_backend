@@ -90,22 +90,47 @@ const deleteKnowledge = async (id: string) => {
 	await prisma.knowledgeChunk.delete({ where: { id } });
 };
 
-const chatWithRag = async (question: string) => {
+const GREETING_REGEX =
+	/^(hi+|hello+|hey+|hii+|helo+|assalamu\s*alaikum|salam|good\s*(morning|afternoon|evening))[!.,?\s]*$/i;
+
+const chatWithRag = async (
+	question: string,
+	history: Array<{ role: "user" | "assistant"; text: string }> = [],
+) => {
+	if (GREETING_REGEX.test(question.trim())) {
+		return {
+			reply:
+				"Hi there! Welcome to AloKunj. I'm Aliza—how can I help you today? Feel free to ask about our therapies, school programs, or booking a visit.",
+			sources: [],
+		};
+	}
+
 	const queryEmbedding = await generateEmbedding(question);
 	const vectorLiteral = toPgVectorLiteral(queryEmbedding);
 
-	const matches = await prisma.$queryRawUnsafe<
+	const rawMatches = await prisma.$queryRawUnsafe<
 		Array<{ id: string; title: string; content: string; distance: number }>
 	>(
 		`SELECT id, title, content, (embedding <=> $1::vector) AS distance
 		 FROM knowledge_chunks
 		 WHERE "isActive" = true AND embedding IS NOT NULL
 		 ORDER BY embedding <=> $1::vector
-		 LIMIT 4`,
+		 LIMIT 6`,
 		vectorLiteral,
 	);
 
-	const reply = await generateChatReply(question, matches);
+	// Deduplicate identical Q&A entries so the same chunk isn't repeated
+	const seen = new Set<string>();
+	const matches = rawMatches
+		.filter((m) => {
+			const key = m.title.trim().toLowerCase();
+			if (seen.has(key)) return false;
+			seen.add(key);
+			return true;
+		})
+		.slice(0, 3);
+
+	const reply = await generateChatReply(question, matches, history);
 	return {
 		reply,
 		sources: matches.map((m) => ({ id: m.id, title: m.title })),

@@ -48,7 +48,10 @@ const deleteKnowledge = catchAsync(async (req: Request, res: Response) => {
 });
 
 const chat = catchAsync(async (req: Request, res: Response) => {
-	const result = await KnowledgeService.chatWithRag(req.body.message);
+	const result = await KnowledgeService.chatWithRag(
+		req.body.message,
+		req.body.history,
+	);
 	sendResponse(res, {
 		success: true,
 		statusCode: httpStatus.OK,

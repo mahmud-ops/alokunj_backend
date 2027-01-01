@@ -16,9 +16,28 @@ import { UserRoutes } from "./app/module/user/user.route";
 
 const app: Application = express();
 
+const allowedOrigins = config.frontend_url
+	.split(",")
+	.map((o) => o.trim())
+	.filter(Boolean);
+
+if (config.node_env !== "production") {
+	for (const localOrigin of ["http://localhost:3000", "http://127.0.0.1:3000"]) {
+		if (!allowedOrigins.includes(localOrigin)) {
+			allowedOrigins.push(localOrigin);
+		}
+	}
+}
+
 app.use(
 	cors({
-		origin: config.frontend_url,
+		origin: (origin, callback) => {
+			if (!origin || allowedOrigins.includes(origin)) {
+				callback(null, true);
+				return;
+			}
+			callback(new Error(`CORS blocked for origin: ${origin}`));
+		},
 		credentials: true,
 	}),
 );

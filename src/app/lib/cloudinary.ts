@@ -1,5 +1,6 @@
 import { v2 as cloudinary } from "cloudinary";
 import config from "../config";
+import { AppError } from "../utils/AppError";
 
 cloudinary.config({
 	cloud_name: config.cloudinary_cloud_name,
@@ -14,10 +15,23 @@ export const uploadBufferToCloudinary = (
 ): Promise<{ secure_url: string; public_id: string }> => {
 	return new Promise((resolve, reject) => {
 		const stream = cloudinary.uploader.upload_stream(
-			{ folder, resource_type: resourceType },
+			{
+				folder,
+				resource_type: resourceType,
+				quality: "auto",
+				fetch_format: "auto",
+			},
 			(error, result) => {
 				if (error || !result) {
-					reject(error || new Error("Cloudinary upload failed"));
+					const errObj = error as
+						| { message?: string; http_code?: number }
+						| undefined;
+					reject(
+						new AppError(
+							errObj?.http_code || 502,
+							errObj?.message || "Cloudinary upload failed",
+						),
+					);
 					return;
 				}
 				resolve({

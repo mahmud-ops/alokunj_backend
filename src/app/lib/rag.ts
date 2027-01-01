@@ -33,14 +33,15 @@ const formatFallbackReply = (
 	contextChunks: Array<{ title: string; content: string }>,
 ): string => {
 	if (contextChunks.length === 0) {
-		return "I don't have enough information on that yet. Please contact us or book a center visit and our specialist will be happy to help.";
+		return "I'm not sure about that one yet, sorry! If you'd like, you can book a quick visit on our Contact page and our specialist can walk you through everything.";
 	}
-	return contextChunks.map((c) => `**${c.title}**\n${c.content}`).join("\n\n");
+	return contextChunks[0].content;
 };
 
 export const generateChatReply = async (
 	question: string,
 	contextChunks: Array<{ title: string; content: string }>,
+	history: Array<{ role: "user" | "assistant"; text: string }> = [],
 ): Promise<string> => {
 	if (!config.llm_api_key) {
 		return formatFallbackReply(contextChunks);
@@ -51,12 +52,23 @@ export const generateChatReply = async (
 		.join("\n\n");
 
 	const systemInstruction =
-		"You are Aliza, a warm, helpful assistant for AloKunj, a special education school and therapy center. Answer parents' questions using ONLY the provided center context. Never give medical diagnoses or clinical advice—encourage parents to book a center visit or assessment for personalized guidance. If the context does not contain the answer, say so politely.";
-	const userPrompt = `Context:\n${contextText || "No matching context found."}\n\nQuestion: ${question}`;
+		"You are Aliza, a warm, friendly guide at AloKunj, a special education school and therapy center in Bangladesh. Chat naturally like a real, caring person in 1 to 3 short sentences. Use plain text only—never use markdown stars (**), bullet lists, or repeat FAQ titles. Answer using ONLY the provided center info, never give medical diagnoses, and gently suggest booking a center visit when helpful.";
+
+	const recentHistory = history
+		.slice(-6)
+		.map((m) => ({
+			role: m.role,
+			content: m.text,
+		}));
+
+	const userPrompt = `Center Info:\n${contextText || "No matching info found."}\n\nParent says: ${question}`;
 
 	try {
 		// Support Gemini Interactions API (https://generativelanguage.googleapis.com)
 		if (config.llm_base_url.includes("generativelanguage.googleapis.com")) {
+			const historyText = recentHistory
+				.map((m) => `${m.role === "user" ? "Parent" : "Aliza"}: ${m.content}`)
+				.join("\n");
 			const response = await fetch(
 				`${config.llm_base_url}/v1beta/interactions`,
 				{
@@ -68,7 +80,7 @@ export const generateChatReply = async (
 					},
 					body: JSON.stringify({
 						model: config.llm_model,
-						input: `${systemInstruction}\n\n${userPrompt}`,
+						input: `${systemInstruction}\n\n${historyText ? `Recent chat:\n${historyText}\n\n` : ""}${userPrompt}`,
 					}),
 				},
 			);
@@ -104,10 +116,11 @@ export const generateChatReply = async (
 			},
 			body: JSON.stringify({
 				model: config.llm_model,
-				temperature: 0.3,
-				max_tokens: 350,
+				temperature: 0.5,
+				max_tokens: 250,
 				messages: [
 					{ role: "system", content: systemInstruction },
+					...recentHistory,
 					{ role: "user", content: userPrompt },
 				],
 			}),
